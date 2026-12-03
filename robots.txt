@@ -2,4 +2,4 @@ User-agent: *
 Disallow: /admin/
 Disallow: /sepet/
 
-Sitemap: https://serminisbilen.com/sitemap.xml
+Sitemap: https://serminisbilen.com.tr/sitemap.xml
