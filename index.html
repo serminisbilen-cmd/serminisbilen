@@ -163,5 +163,125 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
 
 <footer><div class="wrap"><span>© <span id="yr">2026</span> Sermin İşbilen</span><span>Bursa · <a href="mailto:serminisbilen@gmail.com">serminisbilen@gmail.com</a></span></div></footer>
 <script>document.getElementById('yr').textContent=new Date().getFullYear();</script>
+<!-- HIZLI TEKLİF POPUP -->
+<style>
+  #teklif { box-sizing: border-box; width: min(440px, calc(100% - 32px)); max-height: calc(100dvh - 32px);
+    margin: auto; padding: 32px 28px 24px; border: 0; border-top: 6px solid #f26b1d; border-radius: 10px;
+    background: #fff; color: #14284b; font-family: inherit; line-height: 1.4; text-align: left; overflow-y: auto; }
+  #teklif * { box-sizing: border-box; }
+  #teklif::backdrop { background: rgba(20, 40, 75, .65); }
+  #teklif h2 { margin: 0 40px 20px 0; padding: 0; font-size: 1.6rem; color: #14284b; }
+  #teklif label { display: block; margin: 0 0 14px; font-size: .95rem; font-weight: 600; }
+  #teklif input, #teklif select { display: block; width: 100%; height: 46px; margin-top: 6px; padding: 0 12px;
+    border: 1px solid #8b96aa; border-radius: 6px; background: #fff; color: #14284b; font: inherit; font-size: 16px; font-weight: 400; }
+  #teklif :focus-visible { outline: 3px solid #f26b1d; outline-offset: 2px; }
+  #teklif .gonder { width: 100%; min-height: 48px; margin-top: 6px; border: 0; border-radius: 6px;
+    background: #14284b; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  #teklif .gonder:disabled { opacity: .6; cursor: wait; }
+  #teklif .kapat { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; padding: 0;
+    border: 0; background: none; color: #14284b; font-size: 30px; line-height: 1; cursor: pointer; }
+  #teklif .not { margin: 12px 0 0; font-size: .8rem; color: #56627a; }
+  #teklif .durum { margin: 12px 0 0; font-weight: 600; }
+  #teklif .tuzak { display: none; }
+</style>
+
+<dialog id="teklif" aria-labelledby="teklif-baslik">
+  <button type="button" class="kapat" aria-label="Kapat">&times;</button>
+  <h2 id="teklif-baslik">Hızlı Teklif Al</h2>
+  <form>
+    <label>Adınız ve soyadınız nedir?
+      <input type="text" name="ad_soyad" autocomplete="name" required>
+    </label>
+    <label>Telefon numaranız nedir?
+      <input type="tel" name="telefon" autocomplete="tel" placeholder="05XX XXX XX XX" required>
+    </label>
+    <label>Kurumsal e-posta adresiniz nedir?
+      <input type="email" name="email" autocomplete="email" placeholder="ad@sirketiniz.com" required>
+    </label>
+    <label>Hangi konuda destek almak istiyorsunuz?
+      <select name="konu" required>
+        <option value="">Bir konu seçin</option>
+        <option>E-ticaret Danışmanlığı</option>
+        <option>Amazon Danışmanlığı</option>
+        <option>Dijital Pazarlama</option>
+        <option>Marka Oluşturma ve Geliştirme</option>
+        <option>Diğer</option>
+      </select>
+    </label>
+    <input type="checkbox" name="botcheck" class="tuzak" tabindex="-1" autocomplete="off">
+    <button type="submit" class="gonder">Teklif Talebi Gönder</button>
+    <p class="not">Bilgileriniz teklif talebinizi yanıtlamak için kullanılır.</p>
+  </form>
+  <p class="durum" role="status"></p>
+</dialog>
+
+<script>
+(function () {
+  // web3forms.com adresinden alacağınız anahtarı buraya yazın
+  var ANAHTAR = "03f85483-ed36-49cf-a107-6a1363572b12";
+  // Kurumsal olmayan adresler. Hepsine izin vermek için listeyi boşaltın: []
+  var KISISEL = ["gmail.com", "hotmail.com", "outlook.com", "yahoo.com", "icloud.com", "yandex.com", "live.com"];
+
+  var kutu = document.getElementById("teklif");
+  var form = kutu.querySelector("form");
+  var durum = kutu.querySelector(".durum");
+  var dugme = form.querySelector(".gonder");
+
+  // Oturum çerezi: tarayıcı kapanana kadar tüm sekmelerde geçerli
+  function goruldu() { document.cookie = "teklif_kapatildi=1; path=/; SameSite=Lax"; }
+
+  if (document.cookie.indexOf("teklif_kapatildi=1") === -1 && kutu.showModal) kutu.showModal();
+
+  kutu.querySelector(".kapat").addEventListener("click", function () { kutu.close(); });
+  kutu.addEventListener("close", goruldu); // × ve Esc tuşu
+
+  function denetle() {
+    var ad = form.elements.ad_soyad, tel = form.elements.telefon,
+        eposta = form.elements.email, konu = form.elements.konu;
+    var rakam = tel.value.replace(/\D/g, "").length;
+    var alan = eposta.value.trim().split("@")[1] || "";
+
+    ad.setCustomValidity(ad.value.trim().split(/\s+/).length < 2 ? "Lütfen adınızı ve soyadınızı yazın." : "");
+    tel.setCustomValidity(!/^[\d\s()+-]+$/.test(tel.value) || rakam < 10 || rakam > 15 ? "Lütfen geçerli bir telefon numarası yazın." : "");
+    eposta.setCustomValidity("");
+    if (!eposta.validity.valid || alan.indexOf(".") === -1) eposta.setCustomValidity("Lütfen geçerli bir e-posta adresi yazın.");
+    else if (KISISEL.indexOf(alan.toLowerCase()) > -1) eposta.setCustomValidity("Lütfen kurumsal e-posta adresinizi yazın.");
+    konu.setCustomValidity(konu.value ? "" : "Lütfen bir konu seçin.");
+  }
+
+  form.addEventListener("input", denetle);
+  dugme.addEventListener("click", denetle); // tarayıcı kontrolünden önce çalışır
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (ANAHTAR === "BURAYA_ACCESS_KEY") {
+      durum.textContent = "Form henüz bağlanmadı: access key eklenmeli.";
+      return;
+    }
+    var veri = Object.fromEntries(new FormData(form));
+    veri.access_key = ANAHTAR;
+    veri.subject = "Yeni teklif talebi: " + veri.konu;
+    dugme.disabled = true;
+    durum.textContent = "Gönderiliyor…";
+
+    fetch("https://api.web3forms.com/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(veri)
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (s) {
+        if (!s.success) throw new Error();
+        form.hidden = true;
+        durum.textContent = "Talebiniz alındı. En kısa sürede size dönüş yapacağız.";
+        goruldu();
+      })
+      .catch(function () {
+        durum.textContent = "Talep gönderilemedi. Lütfen tekrar deneyin.";
+        dugme.disabled = false;
+      });
+  });
+})();
+</script>
 </body>
 </html>
